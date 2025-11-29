@@ -1,0 +1,1459 @@
+{
+  "name": "STP + Adjuster",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        4240
+      ],
+      "id": "44224419-52b3-4fe7-850f-3d0e69793036",
+      "name": "Google Sheets Trigger1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f71d7890-6943-4590-89e3-d46d2fd9589f",
+              "leftValue": "routing_decision",
+              "rightValue": "STP",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2992,
+        4256
+      ],
+      "id": "3747779d-d2fb-489c-afa4-8e6120c6060f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2480,
+        4240
+      ],
+      "id": "b4ecd384-da28-447a-a543-6165579ac798",
+      "name": "Read FNOL output sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2704,
+        4240
+      ],
+      "id": "f9308975-37ac-4b1b-92be-087d0115a9d3",
+      "name": "Loop Over Items2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3344,
+        3984
+      ],
+      "id": "13236992-d358-4c57-bf96-48cfd0f18032",
+      "name": "Google Gemini Chat Model5",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4080,
+        4112
+      ],
+      "id": "aa9dbd1d-cc21-400a-88d9-027dc4dc39b9",
+      "name": "Simple Memory5"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGeminiTool",
+      "typeVersion": 1,
+      "position": [
+        3536,
+        4096
+      ],
+      "id": "f736da35-2fbd-48e4-b982-0aff5995bd0d",
+      "name": "Analyse Visual Damage",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3984,
+        3776
+      ],
+      "id": "770561f2-8274-4dec-94cd-f87c009558ed",
+      "name": "Estimate Generator"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3840,
+        4096
+      ],
+      "id": "95295b16-201b-4e67-878c-48930193f838",
+      "name": "Google Gemini Chat Model8",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4528,
+        3776
+      ],
+      "id": "b482901f-d39c-45b4-8db1-0a9e9007d046",
+      "name": "Invoice Validator"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4416,
+        4096
+      ],
+      "id": "6b4c9a37-d5c5-4c79-9e0d-92f37a8c125a",
+      "name": "Google Gemini Chat Model9",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        5184,
+        3776
+      ],
+      "id": "7cfd4679-84dc-43a5-89e9-78162776c7d5",
+      "name": "Verdict Generator"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        3648,
+        4096
+      ],
+      "id": "79394f53-5f66-4264-bbe8-5cd6e9725c55",
+      "name": "Update DB",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4256,
+        4096
+      ],
+      "id": "f5109aa3-c5aa-4eea-9ab5-c34c3d85ed7f",
+      "name": "Update DB1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4736,
+        4096
+      ],
+      "id": "ed7baca8-c25c-4ff4-af05-f3ab38a47b8c",
+      "name": "Update DB2",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        5424,
+        3984
+      ],
+      "id": "de991b20-5e74-4850-953b-1eee2c11879b",
+      "name": "Append Verdict",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        5056,
+        3984
+      ],
+      "id": "5fe624b9-174c-4770-923d-47f92570abf0",
+      "name": "Google Gemini Chat Model10",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        5280,
+        4000
+      ],
+      "id": "c36bce6f-0102-476e-b3ca-bc77d8cd03b4",
+      "name": "Simple Memory8"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3360,
+        4464
+      ],
+      "id": "2503744c-1ba0-4f9c-a161-340d43a97566",
+      "name": "Case Summariser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3232,
+        4672
+      ],
+      "id": "980d71e5-7d4f-42e7-b49d-ef3701f5605d",
+      "name": "Google Gemini Chat Model11",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        4720
+      ],
+      "id": "edbf288b-99e0-4c91-bece-a8528133b37d",
+      "name": "Embeddings OpenAI"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        2720,
+        4592
+      ],
+      "id": "733cd192-ad72-4662-9d2c-d4592f151656",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "knowledge_base",
+        "toolDescription": "Use this knowledge base to answer questions from the user",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.2,
+      "position": [
+        3568,
+        4880
+      ],
+      "id": "11f4e364-4c30-4b86-a25d-c7ed317b87ef",
+      "name": "Query Data Tool"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "vector_store_key",
+          "mode": "list",
+          "cachedResultName": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        4448
+      ],
+      "id": "8692b0f9-fdc5-4616-bc47-4608f796dd74",
+      "name": "Case Data"
+    },
+    {
+      "parameters": {
+        "formTitle": "Upload your data to test RAG",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Upload your file(s)",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf, .csv",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        2272,
+        4448
+      ],
+      "id": "52613107-bbe2-49c1-8276-a20cbf12212e",
+      "name": "Case Database",
+      "webhookId": "82848bc4-5ea2-4e5a-8bb6-3c09b94a8c5d"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3904,
+        4464
+      ],
+      "id": "f7b18f3c-5331-496c-8e1c-ae855772b89e",
+      "name": "Manual Investigation Checklist Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4544,
+        4464
+      ],
+      "id": "5b1ed022-3bf6-4b2c-a40b-cbf505037ba8",
+      "name": "Settlement Estimator"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        5104,
+        4464
+      ],
+      "id": "eb1f2049-3a00-4b4f-ae3f-dbed3efc1eb9",
+      "name": "Subrogation Oppurtunity Sub Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        5216,
+        4736
+      ],
+      "id": "e8818bca-8031-4c93-a821-7bc776c9a4e1",
+      "name": "Simple Memory9"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        5040,
+        4736
+      ],
+      "id": "c220650c-a08f-4d02-b706-160ecd1c311d",
+      "name": "Google Gemini Chat Model12",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3776,
+        4672
+      ],
+      "id": "f68f6f52-16a1-4145-902a-c4a7da7abd9d",
+      "name": "Google Gemini Chat Model13",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4064,
+        4672
+      ],
+      "id": "f38a737d-1b58-427d-abf1-8ca550423137",
+      "name": "Update Db",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4720,
+        4784
+      ],
+      "id": "c837d161-c4c8-45a4-986c-d65784b60a7c",
+      "name": "Update DB3",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3920,
+        4672
+      ],
+      "id": "b33f83ae-ec1d-4695-ba5c-d7efbf4a9113",
+      "name": "Simple Memory10"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        4784
+      ],
+      "id": "799e3347-0d58-4314-999a-c391382c089d",
+      "name": "Simple Memory11"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4416,
+        4784
+      ],
+      "id": "e29f4476-c853-4f19-9fde-d0a35d764ad7",
+      "name": "Google Gemini Chat Model14",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## STP Agent\n",
+        "height": 704,
+        "width": 2496,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3104,
+        3600
+      ],
+      "typeVersion": 1,
+      "id": "96673aa0-39d2-47ff-905a-b03509c86940",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4896,
+        3776
+      ],
+      "id": "6367b30e-b70b-4727-b156-a0499b6d4b78",
+      "name": "Read STP Output DB",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Damage Validator Sub Agent",
+        "height": 576,
+        "width": 544
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3248,
+        3680
+      ],
+      "typeVersion": 1,
+      "id": "38a67b22-76ef-4c44-a4ec-e0671606c085",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3392,
+        3776
+      ],
+      "id": "f986172b-62ef-4b3a-a130-7d469562110d",
+      "name": "Damage Validator"
+    },
+    {
+      "parameters": {
+        "content": "## Estimate Generator Sub Agent",
+        "height": 576,
+        "width": 544
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3808,
+        3680
+      ],
+      "typeVersion": 1,
+      "id": "29d2b8cd-d4bc-447d-8118-9146ecb23b20",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Inovice Validator Sub Agent",
+        "height": 576,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4368,
+        3680
+      ],
+      "typeVersion": 1,
+      "id": "e179b32a-3373-4a82-9312-13ca42b93dfe",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Verdict Generator Sub Agent",
+        "height": 576,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        5008,
+        3680
+      ],
+      "typeVersion": 1,
+      "id": "38a658c9-f3b3-445e-8084-0c35bd46b9e4",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Adjustor Copilot Agent\n",
+        "height": 704,
+        "width": 2496,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3104,
+        4320
+      ],
+      "typeVersion": 1,
+      "id": "2cbc2563-1853-4730-9542-a30807db9e65",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## Case Summarisor Sub Agent",
+        "height": 416,
+        "width": 544
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3184,
+        4400
+      ],
+      "typeVersion": 1,
+      "id": "71f18365-53b5-4cf0-aed3-990bab810cd1",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "## Manual Investigation Checklist Sub Agent",
+        "height": 416,
+        "width": 544
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3744,
+        4400
+      ],
+      "typeVersion": 1,
+      "id": "28503475-e795-447c-8a92-9ffda52020cd",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "## Settlement estimator Sub Agent",
+        "height": 576,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4384,
+        4400
+      ],
+      "typeVersion": 1,
+      "id": "62a7c142-9492-4fb3-8174-1e2dff949e4f",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "## Subrogation Checklist Sub Agent",
+        "height": 576,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4960,
+        4400
+      ],
+      "typeVersion": 1,
+      "id": "e3df1bda-7f1a-47a4-910d-97564598d1ae",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "content": "## RAG for extensive documentation",
+        "height": 608,
+        "width": 832,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2192,
+        4400
+      ],
+      "typeVersion": 1,
+      "id": "f97bfc2d-5883-4ac4-b99a-256c09f02cf1",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        5360,
+        4720
+      ],
+      "id": "aa188aac-1c5f-46e7-be03-d5fed305c9cf",
+      "name": "Update db",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        3520,
+        4672
+      ],
+      "id": "c2b3feb7-c712-492c-91b6-d9a3f7641230",
+      "name": "Update db1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Read FNOL output sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Damage Validator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Case Summariser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read FNOL output sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Damage Validator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory5": {
+      "ai_memory": [
+        [
+          {
+            "node": "Estimate Generator",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Invoice Validator",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Damage Validator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Visual Damage": {
+      "ai_tool": [
+        [
+          {
+            "node": "Damage Validator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estimate Generator": {
+      "main": [
+        [
+          {
+            "node": "Invoice Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model8": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Estimate Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice Validator": {
+      "main": [
+        [
+          {
+            "node": "Read STP Output DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model9": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Invoice Validator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verdict Generator": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update DB": {
+      "ai_tool": [
+        [
+          {
+            "node": "Damage Validator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update DB1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Estimate Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update DB2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Invoice Validator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Verdict": {
+      "ai_tool": [
+        [
+          {
+            "node": "Verdict Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model10": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Verdict Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory8": {
+      "ai_memory": [
+        [
+          {
+            "node": "Verdict Generator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case Summariser": {
+      "main": [
+        [
+          {
+            "node": "Manual Investigation Checklist Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model11": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Case Summariser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Case Data",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Query Data Tool",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Case Data",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Data Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Case Summariser",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Subrogation Oppurtunity Sub Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case Database": {
+      "main": [
+        [
+          {
+            "node": "Case Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Investigation Checklist Agent": {
+      "main": [
+        [
+          {
+            "node": "Settlement Estimator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settlement Estimator": {
+      "main": [
+        [
+          {
+            "node": "Subrogation Oppurtunity Sub Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subrogation Oppurtunity Sub Agent": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory9": {
+      "ai_memory": [
+        [
+          {
+            "node": "Subrogation Oppurtunity Sub Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model12": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Subrogation Oppurtunity Sub Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model13": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manual Investigation Checklist Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Db": {
+      "ai_tool": [
+        [
+          {
+            "node": "Manual Investigation Checklist Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update DB3": {
+      "ai_tool": [
+        [
+          {
+            "node": "Settlement Estimator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory10": {
+      "ai_memory": [
+        [
+          {
+            "node": "Manual Investigation Checklist Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory11": {
+      "ai_memory": [
+        [
+          {
+            "node": "Settlement Estimator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model14": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Settlement Estimator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read STP Output DB": {
+      "main": [
+        [
+          {
+            "node": "Verdict Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Damage Validator": {
+      "main": [
+        [
+          {
+            "node": "Estimate Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update db": {
+      "ai_tool": [
+        [
+          {
+            "node": "Subrogation Oppurtunity Sub Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update db1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Case Summariser",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d948425d-3c9d-48fc-8c7c-6540b5406b64",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8c77bbbc54268b6cc336e83ddbf57df4181732814775e998720088244ae29294"
+  },
+  "id": "eZMjk8MuQ80mWx4e",
+  "tags": []
+}

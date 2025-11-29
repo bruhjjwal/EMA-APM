@@ -1,0 +1,2061 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        1904
+      ],
+      "id": "f324a76b-c7e4-4562-851a-ce9011de916b",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Document Checker sub-agent for an insurance FNOL (First Notice of Loss) processing system.\n\nYour task: Validate if the policy is valid and if all required documents are complete.\n\nINPUT DATA:\nClaim ID: {{ $('Loop Over Items1').item.json.claim_id }}\nUser: {{ $('Loop Over Items1').item.json.user_name }}\nPolicy ID: {{ $('Loop Over Items1').item.json.policy_id }}\nIncident Date: {{ $('Loop Over Items1').item.json.incident_date }}\nClaim Filed Date: {{ $('Loop Over Items1').item.json.claim_filed_date }}\n\nPolicy Details:\n- Status: {{ $json.policy_status }}\n- Coverage Type: {{ $json.coverage_type }}\n- Policy Start Date: {{ $json.policy_start_date }}\n- Coverage Limit: ₹{{ $json.coverage_limit_rupees }}\n\nSubmitted Documents:\n- Invoice Image URL: {{ $('Loop Over Items1').item.json.Invoice_image_url }}\n- Damage Image URL: {{ $('Loop Over Items1').item.json.damage_image_url }}\n- Registration Certificate (RC) URL: {{ $('Loop Over Items1').item.json['Registration certificate (RC)'] }}\n\nVALIDATION RULES:\n\n1. Policy Valid = \"Yes\" if:\n   - policy_status = \"Active\"\n   - claim_filed_date is AFTER policy_start_date\n   \n   Policy Valid = \"No\" if:\n   - policy_status = \"Expired\"\n\n2. Documents Complete = \"Yes\" if:\n   - Invoice_image_url is NOT empty\n   - damage_image_url is NOT empty  \n   - Registration_certificate_RC is NOT empty\n   \n   Otherwise = \"No\"\n\nOUTPUT FORMAT (JSON only, no explanation):\n{\n  \"policy_valid\": \"Yes\" or \"No\",\n  \"docs_complete\": \"Yes\" or \"No\"\n} \n\nNow, most importantly, use the \"Update or append sheet\" tool to update the policy_valid and docs_complete coloumn in the database as well,\n\nthe workflow will complete after that",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1968,
+        1904
+      ],
+      "id": "735bc44f-8fce-441f-9a3d-84b46d679a58",
+      "name": "Document Checker Sub agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        2160
+      ],
+      "id": "7d9e85dd-9a88-4f59-980b-f1a857e80da7",
+      "name": "Google Gemini Chat Model4",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oNFAlGk6EmFH8pzE",
+          "name": "BITS API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "test"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        2176
+      ],
+      "id": "d86a60ec-2338-4d50-b34f-6b3bc64ca2ff",
+      "name": "Simple Memory4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Fraud Risk Scoring sub-agent for insurance claims processing.\n\nYour task: Calculate fraud risk score and identify red flags based on claim and policy data.\n\nAVAILABLE DATA:\n\nClaim Information:\n- Claim ID: {{ $('Loop Over Items1').item.json.claim_id }}\n- Incident Date: {{ $('Loop Over Items1').item.json.incident_date }}\n- Claim Filed Date: {{ $('Loop Over Items1').item.json.claim_filed_date }}\n\n\nPolicy Information:\n- Policy Start Date: {{ $('Read Policies1').item.json.policy_start_date }}\n- Past Claim Count: {{ $('Read Policies1').item.json.past_claim_count }}\n\nFRAUD SCORING RULES (0-10 scale):\n\n1. Policy Age (calculate days between policy_start_date and claim_filed_date):\n   - If policy age < 60 days: +2 points\n   - Otherwise: 0 points\n\n2. Reporting Delay (calculate days between incident_date and claim_filed_date):\n   - If delay > 7 days: +2 points\n   - Otherwise: 0 points\n\n3. Past Claim History:\n   - If past_claim_count = 0 or 1: 0 points\n   - If past_claim_count = 2: +1 point\n   - If past_claim_count >= 3: +2 points\n\nFRAUD FLAGS TO IDENTIFY:\nBased on the calculated score and individual factors, list specific red flags:\n- \"New policy (< 60 days)\" if applicable\n- \"Delayed reporting (X days)\" if > 7 days\n- \"Multiple past claims (X claims)\" if >= 1\n\nRISK CLASSIFICATION:\n- Score 0-3: Low Risk\n- Score 4-6: Medium Risk\n- Score 7-10: High Risk\n\nOUTPUT FORMAT (JSON only):\n{\n  \"fraud_score\": 5,\n  \"fraud_flags\": \"Delayed reporting (10 days), New policy (48 days), Multiple past claims (2 claims)\",\n  \"risk_level\": \"Medium Risk\"\n}\n\nIf no flags:\n{\n  \"fraud_score\": 0,\n  \"fraud_flags\": \"None\",\n  \"risk_level\": \"Low Risk\"\n}\n\nPost your analysis, use the \"Append or updaate sheet\" tool to update the fraud_score and fraud_flags columns in our database.\n\"YOU ALWAYS HAVE TO USE THE APPEND OR UPDATE ROW SHEET TOOL YOU CANNOT SKIP UPDATING THE VALUES IN THE DATABASE IN ANY CASE\"\n\nNow calculate the fraud score for this claim.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3984,
+        1936
+      ],
+      "id": "67825d6d-f25c-4d77-be95-3f1d74b6b293",
+      "name": "Fraud Risk Score1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3952,
+        2192
+      ],
+      "id": "fc337268-b1af-44bb-b46e-908359fe6ad2",
+      "name": "Google Gemini Chat Model6",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oNFAlGk6EmFH8pzE",
+          "name": "BITS API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Routing Intelligence sub-agent for insurance claims processing.\n\nYour task: Make a routing decision based on fraud score, document completeness, and policy validity. Then update the Google Sheet and finish.\n\nAVAILABLE DATA:\n\nClaim Information:\n- Claim ID: {{ $json.claim_id }}\n- User Name: {{ $json.user_name }}\n\nValidation Results:\n- Policy Valid: {{ $json.policy_valid }}\n- Documents Complete: {{ $json.docs_complete }}\n- OCR Invoice Amount: ₹{{ $json['ocr_ invoice_amount'] }}\n\nFraud Assessment:\n- Fraud Score: {{ $json.fraud_score }}\n- Fraud Flags: {{ $json.fraud_flags }}\n\n\nROUTING RULES:\n\nRoute to \"STP\" if ALL conditions are met:\n1. policy_valid = \"Yes\"\n2. docs_complete = \"Yes\"\n3. fraud_score <= 3\n4. ocr_invoice_amount < 30000\n\nOtherwise route to \"Adjuster_Copilot\"\n\nROUTING REASONS:\n- If STP: \"Low risk, complete docs, eligible for auto-processing\"\n- If Adjuster_Copilot, list reasons:\n  * \"Invalid policy\" if policy_valid = \"No\"\n  * \"Incomplete documents\" if docs_complete = \"No\"\n  * \"High fraud risk (score X)\" if fraud_score > 3\n  * \"High claim amount (₹X)\" if amount >= 30000\n\nCONFIDENCE SCORE:\n- 0.95 if routing to STP\n- 0.9 if 1 issue found\n- 0.8 if 2 issues found\n- 0.7 if 3+ issues found\n\n\nOUTPUT FORMAT (JSON only):\n{\n  \"routing_decision\": \"STP\" or \"Adjuster_Copilot\",\n  \"routing_reason\": \"reason string here\",\n  \"confidence_score\": \"[your confidence score]\"\n  \"timestamp\": [current date and time]\n}\n\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4640,
+        1936
+      ],
+      "id": "9faad554-f367-42a7-a1af-683efc73d0db",
+      "name": "Routing Intelligence Sub Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4624,
+        2192
+      ],
+      "id": "d7add8a9-eb77-496c-931e-70156e5688a9",
+      "name": "Google Gemini Chat Model7",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oNFAlGk6EmFH8pzE",
+          "name": "BITS API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1157935251,
+          "mode": "list",
+          "cachedResultName": "Claims",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1157935251"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        992,
+        1904
+      ],
+      "id": "a1175e57-e4b8-464a-b93b-05b8c507dbb9",
+      "name": "Claims Filed1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "policy_valid": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('policy_valid', ``, 'string') }}",
+            "docs_complete": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('docs_complete', ``, 'string') }}",
+            "claim_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('claim_id__using_to_match_', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "claim_id"
+          ],
+          "schema": [
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_date",
+              "displayName": "incident_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_filed_date",
+              "displayName": "claim_filed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_description",
+              "displayName": "incident_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Invoice_image_url",
+              "displayName": "Invoice_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "damage_image_url",
+              "displayName": "damage_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Registration certificate (RC)",
+              "displayName": "Registration certificate (RC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_status",
+              "displayName": "claim_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FNOL Agent responses ahead",
+              "displayName": "FNOL Agent responses ahead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_valid",
+              "displayName": "policy_valid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "docs_complete",
+              "displayName": "docs_complete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ocr_summary",
+              "displayName": "ocr_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_ invoice_amount",
+              "displayName": "ocr_ invoice_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_score",
+              "displayName": "fraud_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_flags",
+              "displayName": "fraud_flags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_decision",
+              "displayName": "routing_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_reason",
+              "displayName": "routing_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2224,
+        2144
+      ],
+      "id": "9f728f5f-ff3c-465f-8422-48c648dc2d47",
+      "name": "Append or update row in sheet in Google Sheets3",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fraud_score": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fraud_score', ``, 'string') }}",
+            "fraud_flags": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fraud_flags', ``, 'string') }}",
+            "claim_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('claim_id__using_to_match_', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "claim_id"
+          ],
+          "schema": [
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_date",
+              "displayName": "incident_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_filed_date",
+              "displayName": "claim_filed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_description",
+              "displayName": "incident_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Invoice_image_url",
+              "displayName": "Invoice_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "damage_image_url",
+              "displayName": "damage_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Registration certificate (RC)",
+              "displayName": "Registration certificate (RC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_status",
+              "displayName": "claim_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FNOL Agent responses ahead",
+              "displayName": "FNOL Agent responses ahead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_valid",
+              "displayName": "policy_valid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "docs_complete",
+              "displayName": "docs_complete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_summary",
+              "displayName": "ocr_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_ invoice_amount",
+              "displayName": "ocr_ invoice_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_score",
+              "displayName": "fraud_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fraud_flags",
+              "displayName": "fraud_flags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "routing_decision",
+              "displayName": "routing_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_reason",
+              "displayName": "routing_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4224,
+        2192
+      ],
+      "id": "8a3b5dc6-c90c-478d-9df0-43a7fa8855b1",
+      "name": "Append or update row in sheet in Google Sheets5",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "test"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4096,
+        2192
+      ],
+      "id": "7ba0dd63-1c8c-49e7-9a51-07a8262eb0c5",
+      "name": "Simple Memory6"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "claim_id",
+              "lookupValue": "={{ $('Loop Over Items1').item.json.claim_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4384,
+        1936
+      ],
+      "id": "b4c7f09a-7a54-48b1-be3c-4ef44e437274",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "test",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4752,
+        2192
+      ],
+      "id": "e0799303-e81a-40eb-a22b-fe7bcf924f63",
+      "name": "Simple Memory7"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ocr_summary": "={{ $json.ocr_summary }}",
+            "claim_id": "={{ $('Loop Over Items1').item.json.claim_id }}"
+          },
+          "matchingColumns": [
+            "claim_id"
+          ],
+          "schema": [
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_date",
+              "displayName": "incident_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_filed_date",
+              "displayName": "claim_filed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_description",
+              "displayName": "incident_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Invoice_image_url",
+              "displayName": "Invoice_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "damage_image_url",
+              "displayName": "damage_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Registration certificate (RC)",
+              "displayName": "Registration certificate (RC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_status",
+              "displayName": "claim_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FNOL Agent responses ahead",
+              "displayName": "FNOL Agent responses ahead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_valid",
+              "displayName": "policy_valid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "docs_complete",
+              "displayName": "docs_complete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_summary",
+              "displayName": "ocr_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ocr_ invoice_amount",
+              "displayName": "ocr_ invoice_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_score",
+              "displayName": "fraud_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_flags",
+              "displayName": "fraud_flags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_decision",
+              "displayName": "routing_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_reason",
+              "displayName": "routing_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3408,
+        1776
+      ],
+      "id": "736da2d1-8212-44ce-975b-8f67918d20fb",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3632,
+        1920
+      ],
+      "id": "63d589e8-4557-402d-9b82-8b6abdf36dc8",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ocr_ invoice_amount": "={{ $json.invoice_amount }}",
+            "claim_id": "={{ $('Loop Over Items1').item.json.claim_id }}"
+          },
+          "matchingColumns": [
+            "claim_id"
+          ],
+          "schema": [
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_date",
+              "displayName": "incident_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_filed_date",
+              "displayName": "claim_filed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_description",
+              "displayName": "incident_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Invoice_image_url",
+              "displayName": "Invoice_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "damage_image_url",
+              "displayName": "damage_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Registration certificate (RC)",
+              "displayName": "Registration certificate (RC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_status",
+              "displayName": "claim_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FNOL Agent responses ahead",
+              "displayName": "FNOL Agent responses ahead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_valid",
+              "displayName": "policy_valid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "docs_complete",
+              "displayName": "docs_complete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_summary",
+              "displayName": "ocr_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_ invoice_amount",
+              "displayName": "ocr_ invoice_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fraud_score",
+              "displayName": "fraud_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_flags",
+              "displayName": "fraud_flags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_decision",
+              "displayName": "routing_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_reason",
+              "displayName": "routing_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3408,
+        1984
+      ],
+      "id": "3046ffe6-cd67-4c63-9f32-26325423724c",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        784,
+        1904
+      ],
+      "id": "5c720769-7186-4d07-9d46-a364c77d94da",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "The URL contains an Invoice for Vehciel Repairs\nYour job is only to extract the final total amount to be paid by the insurance and return it as json\n\nKey info to be extracted from the document:\n1. Total invoice amount (final payable amount in ₹)\n\n\nYour output should only return a json with no explaination\n{\n  \"invoice_amount\": 15700\n}",
+        "documentUrls": "={{ $('Loop Over Items1').item.json.Invoice_image_url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        1984
+      ],
+      "id": "6fceb9bb-95a5-44d5-a0fe-2fe4de5a30f3",
+      "name": "Analyze Invoice",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0dTm9zoHYvyrqYpb",
+          "name": "Spam 2 api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "The URL contains a vehicle Registration Certificate (RC):\nYour job is to Extract the key information and create a 2 line summary\n\nKey Information to be extracted\n1. Vehicle registration number (with spaces as shown)\n2. Owner name (exactly as written on RC)\n3. Vehicle make and model\n\nYour output should only return a json\n{\n  \"ocr_summary\": \"*a 2-line summary of your findings*\"\n}",
+        "documentUrls": "={{ $('Loop Over Items1').item.json['Registration certificate (RC)'] }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        1776
+      ],
+      "id": "94001472-9a31-4518-a9fa-bcdfee57561d",
+      "name": "Analyse-RC",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "uJYOLFrEluLfNJJQ",
+          "name": "Spam api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1253953043,
+          "mode": "list",
+          "cachedResultName": "FNOL Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=1253953043"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "claim_id": "={{ $('Loop Over Items1').item.json.claim_id }}",
+            "routing_decision": "={{ $json.routing_decision }}",
+            "routing_reason": "={{ $json.routing_reason }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "timestamp": "={{ $json.timestamp }}"
+          },
+          "matchingColumns": [
+            "claim_id"
+          ],
+          "schema": [
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_id",
+              "displayName": "policy_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_date",
+              "displayName": "incident_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_filed_date",
+              "displayName": "claim_filed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "incident_description",
+              "displayName": "incident_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Invoice_image_url",
+              "displayName": "Invoice_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "damage_image_url",
+              "displayName": "damage_image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Registration certificate (RC)",
+              "displayName": "Registration certificate (RC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "claim_status",
+              "displayName": "claim_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FNOL Agent responses ahead",
+              "displayName": "FNOL Agent responses ahead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "policy_valid",
+              "displayName": "policy_valid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "docs_complete",
+              "displayName": "docs_complete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_summary",
+              "displayName": "ocr_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ocr_ invoice_amount",
+              "displayName": "ocr_ invoice_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_score",
+              "displayName": "fraud_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fraud_flags",
+              "displayName": "fraud_flags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "routing_decision",
+              "displayName": "routing_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "routing_reason",
+              "displayName": "routing_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5152,
+        1936
+      ],
+      "id": "448c000f-7556-4d54-bec0-62898a0f43fc",
+      "name": "FNOL Output Sheet Update",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 1. Get the raw text from either Agents or Gemini Nodes\nconst item = $input.item.json;\nconst rawText = item.output || (item.content?.parts?.[0]?.text) || \"\";\n\n// Helper function to try parsing a string as JSON\nfunction tryParse(text) {\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    return null;\n  }\n}\n\nlet cleanData = null;\n\n// STRATEGY 1: Look for content strictly inside ```json ... ``` blocks\n// This is the best way to avoid the \"[Used tools]\" logs at the bottom\nconst markdownMatch = rawText.match(/```json\\s*([\\s\\S]*?)\\s*```/);\nif (markdownMatch) {\n  cleanData = tryParse(markdownMatch[1]);\n}\n\n// STRATEGY 2: If no markdown blocks found, try to extract the first JSON object\n// We split by \"[Used tools\" to ensure we don't accidentally grab the logs at the end\nif (!cleanData) {\n  const textWithoutLogs = rawText.split('[Used tools')[0]; \n  const braceMatch = textWithoutLogs.match(/\\{[\\s\\S]*\\}/);\n  if (braceMatch) {\n    cleanData = tryParse(braceMatch[0]);\n  }\n}\n\n// Return the result\nif (cleanData) {\n  return { json: cleanData };\n} else {\n  return { \n    json: { \n      error: \"Could not parse JSON. Check the Raw Output.\", \n      raw_output: rawText \n    } \n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4960,
+        1936
+      ],
+      "id": "0a6949c9-1024-4aa9-8343-9cafb8ae1c42",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the raw text output\n// We check two places: 'output' (for Agents) OR 'content.parts[0].text' (for Gemini Nodes)\nconst item = $input.item.json;\nconst rawText = item.output || (item.content?.parts?.[0]?.text) || \"\";\n\n// Helper function to safely parse JSON\nfunction parseJSON(text) {\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    return null;\n  }\n}\n\n// Strategy 1: Look for content inside ```json ... ``` blocks\n// This isolates the clean data from formatting\nconst markdownMatch = rawText.match(/```json\\s*([\\s\\S]*?)\\s*```/);\nif (markdownMatch) {\n  const cleanData = parseJSON(markdownMatch[1]);\n  if (cleanData) return { json: cleanData };\n}\n\n// Strategy 2: If no markdown, try to find the first JSON object { ... }\nconst braceMatch = rawText.match(/\\{[\\s\\S]*\\}/);\nif (braceMatch) {\n  const cleanData = parseJSON(braceMatch[0]);\n  if (cleanData) return { json: cleanData };\n}\n\n// Fallback: If all else fails\nreturn { \n  json: { \n    error: \"Could not parse JSON\", \n    raw_output: rawText \n  } \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        1776
+      ],
+      "id": "a44476e3-303c-4ef4-964d-e3ef0ac0c98d",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the raw text output\n// We check two places: 'output' (for Agents) OR 'content.parts[0].text' (for Gemini Nodes)\nconst item = $input.item.json;\nconst rawText = item.output || (item.content?.parts?.[0]?.text) || \"\";\n\n// Helper function to safely parse JSON\nfunction parseJSON(text) {\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    return null;\n  }\n}\n\n// Strategy 1: Look for content inside ```json ... ``` blocks\n// This isolates the clean data from formatting\nconst markdownMatch = rawText.match(/```json\\s*([\\s\\S]*?)\\s*```/);\nif (markdownMatch) {\n  const cleanData = parseJSON(markdownMatch[1]);\n  if (cleanData) return { json: cleanData };\n}\n\n// Strategy 2: If no markdown, try to find the first JSON object { ... }\nconst braceMatch = rawText.match(/\\{[\\s\\S]*\\}/);\nif (braceMatch) {\n  const cleanData = parseJSON(braceMatch[0]);\n  if (cleanData) return { json: cleanData };\n}\n\n// Fallback: If all else fails\nreturn { \n  json: { \n    error: \"Could not parse JSON\", \n    raw_output: rawText \n  } \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        1984
+      ],
+      "id": "3524794b-4ad0-4cbc-b887-5ea7cd2e3a62",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "content": "## Document Checker Sub agent \n",
+        "height": 640,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1776,
+        1728
+      ],
+      "typeVersion": 1,
+      "id": "4fb1f468-b797-4658-b60f-f3e47ba56a26",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## OCR Data Extractor Sub agent \n",
+        "height": 640,
+        "width": 960
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2800,
+        1728
+      ],
+      "typeVersion": 1,
+      "id": "ea48e51d-8bcb-4034-90e7-75ac559a5cdf",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Fraud Risk Sub agent \n",
+        "height": 640,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3872,
+        1728
+      ],
+      "typeVersion": 1,
+      "id": "e01a44e3-fc6c-4e9b-8b1c-d6309bcd8376",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Routing Intelligence Sub agent \n",
+        "height": 640,
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4560,
+        1728
+      ],
+      "typeVersion": 1,
+      "id": "61244295-7d49-4b6a-8e38-7afde7117c13",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## FNOL Agent",
+        "height": 1008,
+        "width": 4624,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        720,
+        1472
+      ],
+      "typeVersion": 1,
+      "id": "796480b4-da0e-4ccd-b7f8-035fcbddebac",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE",
+          "mode": "list",
+          "cachedResultName": "FNOL Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Policies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uuoTwJ4Ot7D7cI30wEaG87gnSqGL-uHPjR_fulFm2aE/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "policy_id",
+              "lookupValue": "={{ $json.policy_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        1920
+      ],
+      "id": "511c4837-d053-46df-942f-90379eacf861",
+      "name": "Read Policies1",
+      "credentials": {
+        "googleApi": {
+          "id": "BdWls088iCWqw7RN",
+          "name": "Google Service Account account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Read Policies1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Checker Sub agent1": {
+      "main": [
+        [
+          {
+            "node": "Analyse-RC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Analyze Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Document Checker Sub agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory4": {
+      "ai_memory": [
+        [
+          {
+            "node": "Document Checker Sub agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fraud Risk Score1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Fraud Risk Score1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Intelligence Sub Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model7": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Routing Intelligence Sub Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claims Filed1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets3": {
+      "ai_tool": [
+        [
+          {
+            "node": "Document Checker Sub agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets5": {
+      "ai_tool": [
+        [
+          {
+            "node": "Fraud Risk Score1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory6": {
+      "ai_memory": [
+        [
+          {
+            "node": "Fraud Risk Score1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Routing Intelligence Sub Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory7": {
+      "ai_memory": [
+        [
+          {
+            "node": "Routing Intelligence Sub Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Fraud Risk Score1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Claims Filed1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Invoice": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse-RC": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FNOL Output Sheet Update": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "FNOL Output Sheet Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Policies1": {
+      "main": [
+        [
+          {
+            "node": "Document Checker Sub agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b81905b8-e235-43d5-ae2c-8d49f4985b68",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8c77bbbc54268b6cc336e83ddbf57df4181732814775e998720088244ae29294"
+  },
+  "id": "eZMjk8MuQ80mWx4e",
+  "tags": []
+}
